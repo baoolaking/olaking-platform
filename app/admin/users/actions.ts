@@ -361,3 +361,82 @@ export async function deactivateUser(id: string) {
 
   revalidatePath("/admin/users");
 }
+
+export async function getAllUsersForExport(filters: {
+  q?: string;
+  role?: string;
+  status?: string;
+}) {
+  const supabase = await createClient();
+  const adminClient = createAdminClient();
+
+  const {
+    data: { user: authUser },
+  } = await supabase.auth.getUser();
+
+  if (!authUser) throw new Error("Not authenticated");
+
+  const { data: currentUserData } = await adminClient
+    .from("users")
+    .select("role")
+    .eq("id", authUser.id)
+    .single();
+
+  if (!currentUserData || !["sub_admin", "super_admin"].includes(currentUserData.role)) {
+    throw new Error("Insufficient permissions");
+  }
+
+  const { q = "", role = "all", status = "all" } = filters;
+
+  let query = adminClient
+    .from("users")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (role !== "all" && ["user", "sub_admin", "super_admin"].includes(role)) {
+    query = query.eq("role", role as "user" | "sub_admin" | "super_admin");
+  }
+  if (status !== "all") {
+    query = query.eq("is_active", status === "active");
+  }
+  if (q.trim()) {
+    query = query.or(
+      `username.ilike.%${q.trim()}%,email.ilike.%${q.trim()}%,whatsapp_no.ilike.%${q.trim()}%,full_name.ilike.%${q.trim()}%`
+    );
+  }
+
+  const { data: users, error } = await query;
+  if (error) throw new Error(error.message);
+
+  // Fetch order counts for all returned users
+  const userIds = (users ?? []).map((u) => u.id);
+  const { data: orderCounts } = userIds.length
+    ? await adminClient.from("orders").select("user_id").in("user_id", userIds)
+    : { data: [] };
+
+  const orderCountMap = (orderCounts ?? []).reduce<Record<string, number>>(
+    (acc, o) => {
+      acc[o.user_id] = (acc[o.user_id] || 0) + 1;
+      return acc;
+    },
+    {}
+  );
+
+  const roleColors: Record<string, string> = {
+    user: "bg-blue-500/10 text-blue-500 border-blue-500/20",
+    sub_admin: "bg-purple-500/10 text-purple-500 border-purple-500/20",
+    super_admin: "bg-red-500/10 text-red-500 border-red-500/20",
+  };
+
+  const { format } = await import("date-fns");
+
+  return (users ?? []).map((u) => ({
+    ...u,
+    displayRole: u.role.replace("_", " ").toUpperCase(),
+    displayWallet: `₦${u.wallet_balance.toLocaleString()}`,
+    displayOrders: orderCountMap[u.id] || 0,
+    displayStatus: u.is_active ? "Active" : "Inactive",
+    displayJoined: u.created_at ? format(new Date(u.created_at), "do MMM. yyyy") : "N/A",
+    roleColor: roleColors[u.role],
+  }));
+}

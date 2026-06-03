@@ -15,6 +15,7 @@ import {
 import { UsersTableClient } from "@/components/admin/UsersTableClient";
 import { UsersFilters } from "@/components/admin/UsersFilters";
 import { UserForm } from "@/components/admin/UserForm";
+import { ExportUsersPdfButton } from "@/components/admin/ExportUsersPdfButton";
 
 export default async function AdminUsersPage({
   searchParams,
@@ -206,11 +207,14 @@ export default async function AdminUsersPage({
                 View and manage user accounts and permissions
               </CardDescription>
             </div>
-            {currentUserRole === "super_admin" && (
-              <div className="md:hidden">
-                <UserForm currentUserRole={currentUserRole} />
-              </div>
-            )}
+            <div className="flex items-center gap-2 flex-wrap">
+              <ExportUsersPdfButton filters={{ q, role: roleFilter, status: statusFilter }} totalCount={total} />
+              {currentUserRole === "super_admin" && (
+                <div className="md:hidden">
+                  <UserForm currentUserRole={currentUserRole} />
+                </div>
+              )}
+            </div>
           </div>
           {/* Filters */}
           <UsersFilters q={q} role={roleFilter} status={statusFilter} />

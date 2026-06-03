@@ -46,7 +46,7 @@ export function Footer() {
           <p>
             Developed with ❤️ by{" "}
             <Link
-              href="https://decryptus.codmify.com"
+              href="https://decryptus.dev"
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-primary transition-colors underline"

@@ -26,6 +26,8 @@
     "clsx": "^2.1.1",
     "date-fns": "^4.1.0",
     "framer-motion": "^12.23.26",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "libphonenumber-js": "^1.12.36",
     "lucide-react": "^0.562.0",
     "next": "16.1.1",
