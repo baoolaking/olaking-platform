@@ -208,7 +208,9 @@ export default async function AdminUsersPage({
               </CardDescription>
             </div>
             <div className="flex items-center gap-2 flex-wrap">
-              <ExportUsersPdfButton filters={{ q, role: roleFilter, status: statusFilter }} totalCount={total} />
+              {currentUserRole === "super_admin" && (
+                <ExportUsersPdfButton filters={{ q, role: roleFilter, status: statusFilter }} totalCount={total} />
+              )}
               {currentUserRole === "super_admin" && (
                 <div className="md:hidden">
                   <UserForm currentUserRole={currentUserRole} />
